@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skin Diagnosia</title>
+  <script>
+    (function(){var t=localStorage.getItem('skin-diagnosia-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/theme.js" defer></script>
+</head>
+<body class="theme-body min-h-screen">
+
+  <header class="theme-header sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">✨</span>
+        <span class="font-bold text-xl theme-text-accent">Skin Diagnosia</span>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button type="button" data-theme-toggle class="theme-toggle" aria-label="Changer de thème">
+          <span class="icon-light">☀️</span><span class="icon-dark">🌙</span>
+          <span class="theme-toggle-label hidden sm:inline">Mode sombre</span>
+        </button>
+        <nav class="flex gap-2 text-sm" id="nav-auth">
+          <button type="button" onclick="showPanel('login')" class="px-4 py-2 rounded-full theme-btn-ghost">Connexion</button>
+          <button type="button" onclick="showPanel('register')" class="px-4 py-2 rounded-full theme-btn-ghost">S'inscrire</button>
+          <button type="button" onclick="showPanel('register-vendeur')" class="px-4 py-2 rounded-full theme-btn-primary">Vendeur</button>
+        </nav>
+        <nav class="hidden gap-2 text-sm items-center" id="nav-user">
+          <span id="user-label" class="theme-text-accent font-medium text-sm hidden sm:inline"></span>
+          <button type="button" onclick="showEspaceUtilisateur()" class="px-4 py-2 rounded-full theme-btn-primary text-sm">Mon espace</button>
+          <button type="button" onclick="logout()" class="px-4 py-2 rounded-full theme-btn-ghost">Déconnexion</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-10">
+
+    <section id="hero" class="text-center mb-12">
+      <h1 class="text-4xl md:text-5xl font-bold theme-title mb-4">Analysez votre peau en quelques secondes</h1>
+      <p class="text-lg theme-text-secondary max-w-2xl mx-auto mb-8">IA dermatologique + recommandations personnalisées de nos marques partenaires.</p>
+      <button type="button" onclick="commencerAnalyse()" class="px-8 py-4 rounded-full theme-btn-primary text-lg font-semibold shadow-lg">
+        ✨ Commencer mon analyse gratuite
+      </button>
+      <p class="mt-4 text-sm theme-text-muted">Sans inscription obligatoire · Résultat par email ou WhatsApp</p>
+      <p class="mt-6 text-sm theme-text-muted">
+        Vendeur partenaire ?
+        <button type="button" onclick="showPanel('register-vendeur')" class="theme-text-accent underline font-medium">Créer ma boutique</button>
+        · <a href="/marque.html" class="theme-text-accent hover:underline">Connexion vendeur</a>
+      </p>
+    </section>
+
+    <!-- Étape 1 : Formulaire -->
+    <section id="panel-formulaire" class="hidden max-w-lg mx-auto theme-card rounded-2xl p-8 mb-8">
+      <h2 class="text-2xl font-bold theme-title mb-2">Vos informations</h2>
+      <p class="theme-text-muted text-sm mb-6">Renseignez vos coordonnées avant l'analyse photo.</p>
+      <form id="form-coordonnees" onsubmit="validerFormulaire(event)" class="space-y-4">
+        <div id="champs-identite">
+          <label class="text-sm theme-text-secondary block mb-1">Nom complet *</label>
+          <input type="text" id="f-nom" required class="w-full px-4 py-3 rounded-xl theme-input" placeholder="Marie Dupont" />
+          <label class="text-sm theme-text-secondary block mb-1 mt-3">Email *</label>
+          <input type="email" id="f-email" required class="w-full px-4 py-3 rounded-xl theme-input" placeholder="vous@email.com" />
+          <label class="text-sm theme-text-secondary block mb-1 mt-3">WhatsApp <span class="theme-text-muted">(optionnel)</span></label>
+          <input type="tel" id="f-whatsapp" class="w-full px-4 py-3 rounded-xl theme-input" placeholder="+33 6 12 34 56 78" />
+        </div>
+        <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl theme-input">
+          <input type="checkbox" id="f-anonyme" onchange="toggleAnonyme()" class="w-5 h-5 accent-violet-600" />
+          <span class="text-sm">Analyse anonyme <span class="theme-text-muted">(sans compte public)</span></span>
+        </label>
+        <div id="bloc-anonyme-options" class="hidden space-y-3 p-4 rounded-xl border" style="border-color:var(--border-default)">
+          <p class="text-sm font-medium theme-title">Recevoir mon rapport :</p>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="f-envoi-email" onchange="syncEnvoiAnonyme()" /> Par email</label>
+          <input type="email" id="f-email-anonyme" class="w-full px-4 py-2 rounded-lg theme-input text-sm hidden" placeholder="Email pour le rapport" />
+          <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" id="f-envoi-whatsapp" onchange="syncEnvoiAnonyme()" /> Par WhatsApp</label>
+          <input type="tel" id="f-whatsapp-anonyme" class="w-full px-4 py-2 rounded-lg theme-input text-sm hidden" placeholder="Numéro WhatsApp" />
+        </div>
+        <div id="bloc-envoi-normal" class="space-y-2">
+          <p class="text-sm theme-text-secondary">Recevoir le rapport (optionnel) :</p>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="f-envoi-email-normal" checked /> Par email</label>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="f-envoi-whatsapp-normal" /> Par WhatsApp</label>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold mt-2">Continuer → Photo</button>
+      </form>
+    </section>
+
+    <section id="panel-login" class="hidden max-w-md mx-auto theme-card rounded-2xl p-8">
+      <h2 class="text-2xl font-bold theme-title mb-6">Connexion</h2>
+      <form onsubmit="login(event)" class="space-y-4">
+        <input type="email" id="login-email" placeholder="Email" required class="w-full px-4 py-3 rounded-xl theme-input" />
+        <input type="password" id="login-password" placeholder="Mot de passe" required class="w-full px-4 py-3 rounded-xl theme-input" />
+        <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold">Se connecter</button>
+      </form>
+      <p class="mt-4 text-sm theme-text-muted">Admin démo : admin@skindiagnosia.com / Admin123!</p>
+      <p class="mt-2 text-sm"><a href="/admin.html" class="theme-text-accent hover:underline">→ Espace administrateur</a></p>
+    </section>
+
+    <section id="panel-register" class="hidden max-w-md mx-auto theme-card rounded-2xl p-8">
+      <h2 class="text-2xl font-bold theme-title mb-6">Inscription utilisateur</h2>
+      <form onsubmit="register(event)" class="space-y-4">
+        <input type="text" id="reg-nom" placeholder="Nom complet" required class="w-full px-4 py-3 rounded-xl theme-input" />
+        <input type="email" id="reg-email" placeholder="Email" required class="w-full px-4 py-3 rounded-xl theme-input" />
+        <input type="password" id="reg-password" placeholder="Mot de passe (8+ car.)" required minlength="8" class="w-full px-4 py-3 rounded-xl theme-input" />
+        <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold">Créer mon compte</button>
+      </form>
+      <p class="mt-4 text-sm theme-text-muted text-center">Vendeur ? <button type="button" onclick="showPanel('register-vendeur')" class="theme-text-accent underline">Inscription vendeur</button></p>
+    </section>
+
+    <section id="panel-register-vendeur" class="hidden max-w-md mx-auto theme-card rounded-2xl p-8">
+      <h2 class="text-2xl font-bold theme-title mb-2">Inscription vendeur</h2>
+      <p class="theme-text-muted text-sm mb-6">Créez votre boutique : abonnements, produits et visibilité sur les analyses IA.</p>
+      <form onsubmit="registerVendeur(event)" class="space-y-4">
+        <input type="text" id="vendeur-nom" placeholder="Nom complet *" required class="w-full px-4 py-3 rounded-xl theme-input" />
+        <input type="email" id="vendeur-email" placeholder="Email *" required class="w-full px-4 py-3 rounded-xl theme-input" />
+        <input type="password" id="vendeur-password" placeholder="Mot de passe (8+ car.) *" required minlength="8" class="w-full px-4 py-3 rounded-xl theme-input" />
+        <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold">Créer mon compte vendeur</button>
+      </form>
+      <p class="mt-4 text-sm theme-text-muted text-center"><a href="/marque.html" class="theme-text-accent hover:underline">Déjà inscrit ? Connexion vendeur →</a></p>
+    </section>
+
+    <!-- Espace utilisateur simple -->
+    <section id="panel-espace" class="hidden max-w-lg mx-auto theme-card rounded-2xl p-8 mb-8">
+      <h2 class="text-2xl font-bold theme-title mb-2">👋 Mon espace</h2>
+      <p class="theme-text-muted text-sm mb-6">Bienvenue <strong id="espace-nom" class="theme-text-accent"></strong> — lancez une analyse IA et recevez votre rapport par email ou WhatsApp.</p>
+      <ul class="text-sm theme-text-secondary space-y-2 mb-6 list-disc list-inside">
+        <li>Analyse gratuite avec formulaire de contact</li>
+        <li>Option analyse anonyme</li>
+        <li>Rapport envoyé par email et/ou WhatsApp</li>
+      </ul>
+      <button type="button" onclick="commencerAnalyseConnecte()" class="w-full py-3 rounded-xl theme-btn-primary font-semibold mb-3">
+        ✨ Nouvelle analyse de peau
+      </button>
+      <button type="button" onclick="showPanel(null)" class="w-full py-2 rounded-xl theme-btn-ghost text-sm">Retour à l'accueil</button>
+    </section>
+
+    <section id="panel-analyse" class="hidden">
+      <p id="recap-form" class="text-center theme-text-muted text-sm mb-6"></p>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="theme-card rounded-2xl p-8">
+          <h2 class="text-2xl font-bold theme-title mb-4">📸 Votre photo</h2>
+          <div class="theme-upload-zone rounded-2xl p-8 text-center">
+            <input type="file" id="photo" accept="image/*" class="hidden" onchange="previewPhoto(event)" />
+            <label for="photo" class="cursor-pointer block">
+              <img id="preview" class="hidden mx-auto max-h-64 rounded-xl mb-4" alt="Aperçu" />
+              <p id="upload-hint" class="theme-text-muted">Cliquez pour choisir une photo du visage</p>
+            </label>
+          </div>
+          <p class="mt-4 text-xs theme-text-muted text-center">L'IA détectera automatiquement votre type de peau à partir de la photo.</p>
+          <button type="button" onclick="lancerAnalyse()" id="btn-analyse" class="mt-6 w-full py-3 rounded-xl theme-btn-primary font-semibold disabled:opacity-50">
+            Lancer l'analyse IA
+          </button>
+        </div>
+
+        <div id="resultats" class="theme-card rounded-2xl p-8 hidden">
+          <h2 class="text-2xl font-bold theme-title mb-4">📊 Rapport de peau</h2>
+          <div id="score-global" class="text-center mb-6">
+            <div class="text-5xl font-bold theme-text-accent" id="score-val">—</div>
+            <p class="theme-text-muted">Score global / 100</p>
+          </div>
+          <p id="type-peau-ia" class="hidden text-center text-sm theme-text-accent font-medium mb-4"></p>
+          <div id="scores-detail" class="space-y-3 mb-6"></div>
+          <p id="conseils" class="text-sm theme-conseils p-4 rounded-xl mb-6"></p>
+          <h3 class="font-bold theme-title mb-3">🛍️ Produits recommandés</h3>
+          <div id="produits" class="space-y-3"></div>
+        </div>
+
+        <div id="loading" class="hidden theme-card rounded-2xl p-8 flex flex-col items-center justify-center min-h-[300px]">
+          <div class="animate-spin w-12 h-12 border-4 border-violet-200 border-t-violet-600 rounded-full mb-4"></div>
+          <p class="theme-text-accent font-medium">Analyse en cours (3-10 sec)...</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="plans-section" class="mt-16">
+      <h2 class="text-2xl font-bold text-center theme-title mb-8">Plans marques partenaires</h2>
+      <div id="plans" class="grid md:grid-cols-3 gap-6"></div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="fixed bottom-4 right-4 hidden px-6 py-3 rounded-xl shadow-lg text-white z-50"></div>
+
+  <script>
+    const API = '';
+    let token = localStorage.getItem('token');
+    let user = JSON.parse(localStorage.getItem('user') || 'null');
+    let analyseForm = {};
+
+    function toast(msg, ok = true) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'fixed bottom-4 right-4 px-6 py-3 rounded-xl shadow-lg text-white z-50 ' + (ok ? 'bg-emerald-600' : 'bg-red-500');
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 4000);
+    }
+
+    const panels = ['formulaire','login','register','register-vendeur','espace','analyse'];
+
+    function showPanel(name) {
+      panels.forEach(p => document.getElementById('panel-' + p)?.classList.add('hidden'));
+      const hideHero = name && name !== 'login' && name !== 'register' && name !== 'register-vendeur' && name !== 'espace';
+      document.getElementById('hero').classList.toggle('hidden', hideHero);
+      document.getElementById('plans-section').classList.toggle('hidden', hideHero);
+      if (name) document.getElementById('panel-' + name)?.classList.remove('hidden');
+    }
+
+    function commencerAnalyse() {
+      showPanel('formulaire');
+      if (user && user.role === 'ROLE_USER') {
+        document.getElementById('f-nom').value = user.nomComplet || '';
+        document.getElementById('f-email').value = user.email || '';
+      }
+    }
+
+    function showEspaceUtilisateur() {
+      if (!user || user.role !== 'ROLE_USER') {
+        commencerAnalyse();
+        return;
+      }
+      document.getElementById('espace-nom').textContent = user.nomComplet || user.email;
+      showPanel('espace');
+    }
+
+    function commencerAnalyseConnecte() {
+      document.getElementById('f-anonyme').checked = false;
+      toggleAnonyme();
+      commencerAnalyse();
+    }
+
+    function toggleAnonyme() {
+      const anon = document.getElementById('f-anonyme').checked;
+      document.getElementById('bloc-anonyme-options').classList.toggle('hidden', !anon);
+      document.getElementById('bloc-envoi-normal').classList.toggle('hidden', anon);
+      document.getElementById('champs-identite').classList.toggle('hidden', anon);
+      const nom = document.getElementById('f-nom');
+      const email = document.getElementById('f-email');
+      nom.required = !anon;
+      email.required = !anon;
+    }
+
+    function syncEnvoiAnonyme() {
+      const emailOn = document.getElementById('f-envoi-email').checked;
+      const waOn = document.getElementById('f-envoi-whatsapp').checked;
+      document.getElementById('f-email-anonyme').classList.toggle('hidden', !emailOn);
+      document.getElementById('f-whatsapp-anonyme').classList.toggle('hidden', !waOn);
+      if (emailOn) document.getElementById('f-email-anonyme').required = true;
+      else document.getElementById('f-email-anonyme').required = false;
+      if (waOn) document.getElementById('f-whatsapp-anonyme').required = true;
+      else document.getElementById('f-whatsapp-anonyme').required = false;
+    }
+
+    function validerFormulaire(e) {
+      e.preventDefault();
+      const anonyme = document.getElementById('f-anonyme').checked;
+      let email, whatsapp, nom;
+
+      if (anonyme) {
+        const envoiEmail = document.getElementById('f-envoi-email').checked;
+        const envoiWa = document.getElementById('f-envoi-whatsapp').checked;
+        if (!envoiEmail && !envoiWa) {
+          toast('Choisissez email ou WhatsApp pour recevoir le rapport', false);
+          return;
+        }
+        email = envoiEmail ? document.getElementById('f-email-anonyme').value : '';
+        whatsapp = envoiWa ? document.getElementById('f-whatsapp-anonyme').value : '';
+        nom = '';
+      } else {
+        nom = document.getElementById('f-nom').value.trim();
+        email = document.getElementById('f-email').value.trim();
+        whatsapp = document.getElementById('f-whatsapp').value.trim();
+        if (!nom || !email) { toast('Nom et email obligatoires', false); return; }
+      }
+
+      analyseForm = {
+        nomComplet: nom,
+        email: email,
+        whatsapp: whatsapp,
+        anonyme: anonyme,
+        envoiEmail: anonyme ? document.getElementById('f-envoi-email').checked : document.getElementById('f-envoi-email-normal').checked,
+        envoiWhatsapp: anonyme ? document.getElementById('f-envoi-whatsapp').checked : document.getElementById('f-envoi-whatsapp-normal').checked
+      };
+
+      const recap = anonyme
+        ? `Analyse anonyme · ${analyseForm.envoiEmail ? 'Email' : ''}${analyseForm.envoiEmail && analyseForm.envoiWhatsapp ? ' + ' : ''}${analyseForm.envoiWhatsapp ? 'WhatsApp' : ''}`
+        : `${nom} · ${email}`;
+      document.getElementById('recap-form').textContent = recap;
+      showPanel('analyse');
+    }
+
+    function updateNav() {
+      const isLogged = !!token;
+      document.getElementById('nav-auth').classList.toggle('hidden', isLogged);
+      document.getElementById('nav-user').classList.toggle('hidden', !isLogged);
+      document.getElementById('nav-user').classList.toggle('flex', isLogged);
+      if (user) document.getElementById('user-label').textContent = user.nomComplet || user.email;
+    }
+
+    async function login(e) {
+      e.preventDefault();
+      const res = await fetch(API + '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value,
+          motDePasse: document.getElementById('login-password').value
+        })
+      });
+      if (!res.ok) { toast('Identifiants incorrects', false); return; }
+      const data = await res.json();
+      token = data.accessToken;
+      user = data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(data));
+      if (data.role === 'ROLE_ADMIN') { window.location.href = '/admin.html'; return; }
+      if (data.role === 'ROLE_MARQUE') { window.location.href = '/marque.html'; return; }
+      toast('Bienvenue ' + data.nomComplet);
+      updateNav();
+      if (data.role === 'ROLE_USER') showEspaceUtilisateur();
+    }
+
+    async function registerVendeur(e) {
+      e.preventDefault();
+      const res = await fetch(API + '/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nomComplet: document.getElementById('vendeur-nom').value.trim(),
+          email: document.getElementById('vendeur-email').value.trim(),
+          motDePasse: document.getElementById('vendeur-password').value,
+          role: 'ROLE_MARQUE'
+        })
+      });
+      if (!res.ok) { const err = await res.json(); toast(err.detail || 'Erreur inscription', false); return; }
+      const data = await res.json();
+      token = data.accessToken;
+      user = data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(data));
+      toast('Compte vendeur créé !');
+      window.location.href = '/marque.html';
+    }
+
+    async function register(e) {
+      e.preventDefault();
+      const res = await fetch(API + '/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nomComplet: document.getElementById('reg-nom').value,
+          email: document.getElementById('reg-email').value,
+          motDePasse: document.getElementById('reg-password').value,
+          role: 'ROLE_USER'
+        })
+      });
+      if (!res.ok) { const err = await res.json(); toast(err.detail || 'Erreur inscription', false); return; }
+      const data = await res.json();
+      token = data.accessToken;
+      user = data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(data));
+      toast('Compte créé ! Vous apparaîtrez dans la liste admin « Inscrits ».');
+      updateNav();
+      showEspaceUtilisateur();
+    }
+
+    function logout() {
+      token = null; user = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      showPanel(null);
+      document.getElementById('hero').classList.remove('hidden');
+      updateNav();
+    }
+
+    function previewPhoto(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const img = document.getElementById('preview');
+      img.src = URL.createObjectURL(f);
+      img.classList.remove('hidden');
+      document.getElementById('upload-hint').classList.add('hidden');
+    }
+
+    const labels = { scoreAcne:'Acné', scoreRides:'Rides', scoreCernes:'Cernes', scorePores:'Pores', scoreTaches:'Taches', scoreRougeurs:'Rougeurs', scoreTeintTerne:'Teint terne' };
+
+    async function lancerAnalyse() {
+      const file = document.getElementById('photo').files[0];
+      if (!file) { toast('Choisissez une photo', false); return; }
+      const fd = new FormData();
+      fd.append('photo', file);
+      if (analyseForm.nomComplet) fd.append('nomComplet', analyseForm.nomComplet);
+      if (analyseForm.email) fd.append('email', analyseForm.email);
+      if (analyseForm.whatsapp) fd.append('whatsapp', analyseForm.whatsapp);
+      fd.append('anonyme', analyseForm.anonyme);
+      fd.append('envoiEmail', analyseForm.envoiEmail);
+      fd.append('envoiWhatsapp', analyseForm.envoiWhatsapp);
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('resultats').classList.add('hidden');
+
+      const res = await fetch(API + '/api/public/analyse', { method: 'POST', body: fd });
+      document.getElementById('loading').classList.add('hidden');
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast(err.detail || 'Erreur lors de l\'analyse', false);
+        return;
+      }
+      const data = await res.json();
+      afficherResultats(data);
+      if (analyseForm.envoiEmail || analyseForm.envoiWhatsapp) {
+        toast('Rapport envoyé ! (vérifiez email / WhatsApp)');
+      }
+    }
+
+    function afficherResultats(d) {
+      document.getElementById('resultats').classList.remove('hidden');
+      document.getElementById('score-val').textContent = d.scoreGlobal ? Math.round(parseFloat(d.scoreGlobal) * 100) : 0;
+      const typePeauEl = document.getElementById('type-peau-ia');
+      if (typePeauEl) {
+        typePeauEl.textContent = d.typePeauDetecte
+          ? `Type de peau détecté par l'IA : ${d.typePeauDetecte}`
+          : '';
+        typePeauEl.classList.toggle('hidden', !d.typePeauDetecte);
+      }
+      document.getElementById('conseils').textContent = d.conseils || '';
+      const detail = document.getElementById('scores-detail');
+      detail.innerHTML = '';
+      for (const [k, label] of Object.entries(labels)) {
+        const pct = Math.round((d[k] ? parseFloat(d[k]) : 0) * 100);
+        detail.innerHTML += `<div><div class="flex justify-between text-sm mb-1 theme-text-secondary"><span>${label}</span><span>${pct}%</span></div>
+          <div class="h-2 rounded-full theme-score-track"><div class="score-bar h-2 rounded-full theme-score-fill" style="width:${pct}%"></div></div></div>`;
+      }
+      const prod = document.getElementById('produits');
+      prod.innerHTML = (d.produitsRecommandes || []).length ? '' : '<p class="theme-text-muted text-sm">Aucun produit partenaire pour le moment.</p>';
+      (d.produitsRecommandes || []).forEach(p => {
+        prod.innerHTML += `<div class="flex gap-3 p-3 rounded-xl theme-product-item">
+          <div class="flex-1"><p class="font-semibold theme-title">${p.nomProduit}</p><p class="text-sm theme-text-accent">${p.nomMarque}</p><p class="text-xs theme-text-muted">${p.raison || ''}</p></div>
+          <div class="text-right"><p class="font-bold">${p.prix} €</p>
+          ${p.lienAchat ? `<a href="${p.lienAchat}" target="_blank" class="text-xs theme-text-accent underline">Acheter</a>` : ''}</div></div>`;
+      });
+    }
+
+    async function loadPlans() {
+      const res = await fetch(API + '/api/plans');
+      if (!res.ok) return;
+      document.getElementById('plans').innerHTML = (await res.json()).map(p => `
+        <div class="theme-card rounded-2xl p-6 text-center">
+          <h3 class="text-xl font-bold theme-text-accent">${p.nom}</h3>
+          <p class="text-3xl font-bold my-4 theme-title">${p.prixMensuel} €<span class="text-sm font-normal theme-text-muted">/mois</span></p>
+          <ul class="text-sm theme-text-secondary space-y-1">
+            <li>${p.nombreProduitsMax >= 999999 ? 'Illimité' : p.nombreProduitsMax} produits</li>
+            <li>${p.analysesParMois >= 999999 ? 'Illimité' : p.analysesParMois} analyses/mois</li>
+            <li>Commission ${p.commissionPourcent}%</li>
+          </ul>
+        </div>`).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.SkinTheme) SkinTheme.applyTheme(SkinTheme.getTheme());
+      if (user && user.role === 'ROLE_USER') showEspaceUtilisateur();
+    });
+    updateNav();
+    loadPlans();
+  </script>
+</body>
+</html>

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Skin Diagnosia</title>
+  <script>
+    (function(){var t=localStorage.getItem('skin-diagnosia-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/theme.js" defer></script>
+</head>
+<body class="theme-body min-h-screen">
+
+  <!-- Connexion -->
+  <div id="gate" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md theme-card-solid rounded-2xl p-8 shadow-2xl relative">
+      <div class="absolute top-4 right-4">
+        <button type="button" data-theme-toggle class="theme-toggle" aria-label="Changer de thème">
+          <span class="icon-light">☀️</span><span class="icon-dark">🌙</span>
+        </button>
+      </div>
+      <div class="text-center mb-8">
+        <span class="text-3xl">🛡️</span>
+        <h1 class="text-2xl font-bold mt-2 theme-text-accent">Super Admin</h1>
+        <p class="theme-text-muted text-sm mt-1">Skin Diagnosia — Console de gestion</p>
+      </div>
+      <form onsubmit="adminLogin(event)" class="space-y-4">
+        <input type="email" id="admin-email" value="admin@skindiagnosia.com" required
+          class="w-full px-4 py-3 rounded-xl theme-input" placeholder="Email admin" />
+        <input type="password" id="admin-password" value="Admin123!" required
+          class="w-full px-4 py-3 rounded-xl theme-input" placeholder="Mot de passe" />
+        <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold">Accéder au dashboard</button>
+      </form>
+      <p class="text-xs theme-text-muted mt-4 text-center"><a href="/" class="theme-text-accent hover:underline">← Retour au site</a></p>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="app" class="hidden min-h-screen">
+    <aside class="theme-admin-sidebar w-64 flex flex-col shrink-0 fixed inset-y-0 left-0 z-20">
+      <div class="p-6 border-b theme-border-default" style="border-color: var(--border-default)">
+        <p class="text-xs theme-text-accent font-semibold uppercase tracking-wider">Super Admin</p>
+        <p class="font-bold text-lg theme-title">Skin Diagnosia</p>
+      </div>
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button type="button" onclick="showView('dashboard')" data-view="dashboard" class="theme-sidebar-link sidebar-link active w-full text-left px-4 py-3 rounded-lg text-sm">📊 Vue d'ensemble</button>
+        <button type="button" onclick="showView('utilisateurs')" data-view="utilisateurs" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">👥 Inscrits <span id="badge-impayes" class="ml-1 text-xs px-2 py-0.5 rounded-full hidden" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)">0</span></button>
+        <button type="button" onclick="showView('analyses')" data-view="analyses" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">🔬 Analyses IA</button>
+        <button type="button" onclick="showView('marques')" data-view="marques" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">🏷️ Marques <span id="badge-marques" class="ml-1 text-xs px-2 py-0.5 rounded-full hidden" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)">0</span></button>
+        <button type="button" onclick="showView('produits')" data-view="produits" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">📦 Modération <span id="badge-produits" class="ml-1 text-xs px-2 py-0.5 rounded-full hidden" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)">0</span></button>
+        <button type="button" onclick="showView('plans')" data-view="plans" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">💳 Plans d'abonnement</button>
+      </nav>
+      <div class="p-4 border-t" style="border-color: var(--border-default)">
+        <p id="admin-name" class="text-sm theme-text-muted truncate"></p>
+        <button type="button" onclick="logout()" class="mt-2 text-sm text-red-500 hover:text-red-400">Déconnexion</button>
+      </div>
+    </aside>
+
+    <div class="ml-64 flex flex-col min-h-screen theme-admin-main">
+      <header class="theme-admin-header sticky top-0 z-10 px-6 py-4 flex justify-between items-center gap-3">
+        <h2 id="page-title" class="text-xl font-bold theme-title">Vue d'ensemble</h2>
+        <div class="flex items-center gap-2">
+          <button type="button" data-theme-toggle class="theme-toggle" aria-label="Changer de thème">
+            <span class="icon-light">☀️</span><span class="icon-dark">🌙</span>
+            <span class="theme-toggle-label hidden sm:inline">Mode sombre</span>
+          </button>
+          <button type="button" onclick="refreshAll()" class="text-sm px-4 py-2 rounded-lg theme-btn-ghost">↻ Actualiser</button>
+        </div>
+      </header>
+
+      <div class="p-6 lg:p-8 flex-1">
+
+        <section id="view-dashboard">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Comptes inscrits</p>
+              <p id="stat-users" class="text-3xl font-bold mt-1 theme-title">—</p>
+              <p id="stat-users-simples" class="text-xs mt-1 theme-text-muted"></p>
+            </div>
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Marques actives</p>
+              <p id="stat-marques" class="text-3xl font-bold mt-1 theme-title">—</p>
+              <p id="stat-marques-attente" class="text-xs mt-1" style="color:var(--badge-pending-text)"></p>
+            </div>
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Analyses IA</p>
+              <p id="stat-analyses" class="text-3xl font-bold mt-1 theme-title">—</p>
+              <p id="stat-analyses-ia" class="text-xs mt-1 theme-text-muted"></p>
+            </div>
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Chiffre d'affaires</p>
+              <p id="stat-ca" class="text-3xl font-bold mt-1 theme-title">—</p>
+            </div>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="theme-card-solid rounded-2xl p-6">
+              <h3 class="font-semibold mb-4 theme-text-accent">Activité plateforme</h3>
+              <ul class="space-y-3 text-sm theme-text-secondary">
+                <li class="flex justify-between"><span>Produits approuvés</span><span id="stat-prod-ok" class="font-medium" style="color:var(--badge-ok-text)">—</span></li>
+                <li class="flex justify-between"><span>Produits en attente</span><span id="stat-prod-wait" class="font-medium" style="color:var(--badge-pending-text)">—</span></li>
+                <li class="flex justify-between"><span>Commandes totales</span><span id="stat-commandes" class="font-medium theme-title">—</span></li>
+                <li class="flex justify-between"><span>Marques inscrites</span><span id="stat-marques-total" class="font-medium theme-title">—</span></li>
+                <li class="flex justify-between"><span>Utilisateurs ayant fait une analyse IA</span><span id="stat-utilisateurs-ia" class="font-medium theme-title">—</span></li>
+                <li class="flex justify-between"><span>Analyses anonymes</span><span id="stat-analyses-anonymes" class="font-medium theme-title">—</span></li>
+              </ul>
+            </div>
+            <div class="theme-card-solid rounded-2xl p-6">
+              <h3 class="font-semibold mb-4 theme-text-accent">Actions rapides</h3>
+              <div class="space-y-2">
+                <button type="button" onclick="showView('marques'); loadMarques(false)" class="w-full text-left px-4 py-3 rounded-xl text-sm border theme-filter" style="border-color:var(--badge-pending-text);background:var(--badge-pending-bg);color:var(--badge-pending-text)">Valider les marques en attente →</button>
+                <button type="button" onclick="showView('produits'); loadProduits()" class="w-full text-left px-4 py-3 rounded-xl text-sm theme-filter">Modérer les produits →</button>
+                <button type="button" onclick="showView('utilisateurs'); loadUtilisateurs(null)" class="w-full text-left px-4 py-3 rounded-xl text-sm theme-filter">Voir tous les inscrits →</button>
+                <button type="button" onclick="showView('analyses'); loadAnalyses()" class="w-full text-left px-4 py-3 rounded-xl text-sm theme-filter">Historique analyses IA →</button>
+                <button type="button" onclick="showView('plans'); loadPlans()" class="w-full text-left px-4 py-3 rounded-xl text-sm theme-filter">Gérer les plans d'abonnement →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-utilisateurs" class="hidden">
+          <p class="theme-text-muted text-sm mb-2">Tous les comptes inscrits : email, abonnement, statut de paiement et utilisation de l'IA.</p>
+          <p id="utilisateurs-count" class="text-sm theme-text-accent mb-4"></p>
+          <input type="search" id="search-utilisateurs" placeholder="Rechercher par nom ou email…" oninput="filtrerUtilisateurs()"
+            class="w-full max-w-md px-4 py-2 rounded-xl theme-input mb-4 text-sm" />
+          <div class="flex flex-wrap gap-2 mb-6">
+            <button type="button" onclick="loadUtilisateurs(null)" class="user-filter-btn theme-filter-active px-4 py-2 rounded-lg text-sm" data-filter="all">Tous</button>
+            <button type="button" onclick="loadUtilisateurs('ROLE_USER')" class="user-filter-btn theme-filter px-4 py-2 rounded-lg text-sm" data-filter="ROLE_USER">Utilisateurs</button>
+            <button type="button" onclick="loadUtilisateurs('ROLE_MARQUE')" class="user-filter-btn theme-filter px-4 py-2 rounded-lg text-sm" data-filter="ROLE_MARQUE">Marques</button>
+            <button type="button" onclick="loadUtilisateurs('impayes')" class="user-filter-btn theme-filter px-4 py-2 rounded-lg text-sm" data-filter="impayes">⚠ Doivent payer</button>
+          </div>
+          <div class="theme-table-wrap rounded-2xl overflow-hidden overflow-x-auto">
+            <table class="w-full text-sm min-w-[900px]">
+              <thead class="theme-table-head">
+                <tr>
+                  <th class="text-left p-4">Nom complet</th>
+                  <th class="text-left p-4">Email</th>
+                  <th class="text-left p-4">Type</th>
+                  <th class="text-left p-4">Analyses IA</th>
+                  <th class="text-left p-4">Abonnement</th>
+                  <th class="text-left p-4">Paiement</th>
+                  <th class="text-left p-4">Compte</th>
+                  <th class="text-right p-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-utilisateurs"></tbody>
+            </table>
+            <p id="empty-utilisateurs" class="hidden p-8 text-center theme-text-muted">Aucun inscrit</p>
+          </div>
+        </section>
+
+        <section id="view-analyses" class="hidden">
+          <p class="theme-text-muted text-sm mb-4">Historique des analyses IA : contacts, mode anonyme et envoi du rapport.</p>
+          <div class="theme-table-wrap rounded-2xl overflow-hidden overflow-x-auto">
+            <table class="w-full text-sm min-w-[1000px]">
+              <thead class="theme-table-head">
+                <tr>
+                  <th class="text-left p-4">Date</th>
+                  <th class="text-left p-4">Contact</th>
+                  <th class="text-left p-4">Email</th>
+                  <th class="text-left p-4">WhatsApp</th>
+                  <th class="text-left p-4">Score</th>
+                  <th class="text-left p-4">Anonyme</th>
+                  <th class="text-left p-4">Envoi</th>
+                </tr>
+              </thead>
+              <tbody id="table-analyses"></tbody>
+            </table>
+            <p id="empty-analyses" class="hidden p-8 text-center theme-text-muted">Aucune analyse pour le moment</p>
+          </div>
+        </section>
+
+        <section id="view-marques" class="hidden">
+          <div class="flex flex-wrap gap-2 mb-6">
+            <button type="button" onclick="loadMarques(null)" class="filter-btn theme-filter-active px-4 py-2 rounded-lg text-sm">Toutes</button>
+            <button type="button" onclick="loadMarques(false)" class="filter-btn theme-filter px-4 py-2 rounded-lg text-sm">En attente</button>
+            <button type="button" onclick="loadMarques(true)" class="filter-btn theme-filter px-4 py-2 rounded-lg text-sm">Validées</button>
+          </div>
+          <div class="theme-table-wrap rounded-2xl overflow-hidden overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="theme-table-head">
+                <tr>
+                  <th class="text-left p-4">Marque</th>
+                  <th class="text-left p-4">Propriétaire</th>
+                  <th class="text-left p-4">Ville</th>
+                  <th class="text-left p-4">Statut</th>
+                  <th class="text-right p-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-marques"></tbody>
+            </table>
+            <p id="empty-marques" class="hidden p-8 text-center theme-text-muted">Aucune marque</p>
+          </div>
+        </section>
+
+        <section id="view-produits" class="hidden">
+          <p class="theme-text-muted text-sm mb-6">Produits uploadés par les marques, en attente de validation.</p>
+          <div id="list-produits" class="grid md:grid-cols-2 gap-4"></div>
+          <p id="empty-produits" class="hidden text-center theme-text-muted py-12">Aucun produit en attente ✓</p>
+        </section>
+
+        <section id="view-plans" class="hidden">
+          <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+            <p class="theme-text-muted text-sm">Formules d'abonnement pour les marques (commissions incluses).</p>
+            <button type="button" onclick="openPlanModal()" class="px-4 py-2 rounded-xl theme-btn-primary text-sm font-medium">+ Nouveau plan</button>
+          </div>
+          <div id="list-plans" class="grid md:grid-cols-3 gap-6"></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-plan" class="hidden theme-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="theme-modal rounded-2xl p-8 w-full max-w-lg shadow-2xl">
+      <h3 id="modal-plan-title" class="text-xl font-bold theme-title mb-6">Nouveau plan</h3>
+      <form onsubmit="savePlan(event)" class="space-y-4">
+        <input type="hidden" id="plan-id" />
+        <input type="text" id="plan-nom" required placeholder="Nom (ex: Starter)" class="w-full px-4 py-2 rounded-lg theme-input" />
+        <textarea id="plan-desc" placeholder="Description" rows="2" class="w-full px-4 py-2 rounded-lg theme-input"></textarea>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs theme-text-muted">Prix/mois (€)</label><input type="number" step="0.01" id="plan-prix-m" required class="w-full px-4 py-2 rounded-lg theme-input mt-1" /></div>
+          <div><label class="text-xs theme-text-muted">Prix/an (€)</label><input type="number" step="0.01" id="plan-prix-a" class="w-full px-4 py-2 rounded-lg theme-input mt-1" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs theme-text-muted">Max produits</label><input type="number" id="plan-produits" required class="w-full px-4 py-2 rounded-lg theme-input mt-1" /></div>
+          <div><label class="text-xs theme-text-muted">Analyses/mois</label><input type="number" id="plan-analyses" required class="w-full px-4 py-2 rounded-lg theme-input mt-1" /></div>
+        </div>
+        <div><label class="text-xs theme-text-muted">Commission (%)</label><input type="number" step="0.01" id="plan-commission" required class="w-full px-4 py-2 rounded-lg theme-input mt-1" /></div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 py-2 rounded-xl theme-btn-primary font-medium">Enregistrer</button>
+          <button type="button" onclick="closePlanModal()" class="px-6 py-2 rounded-xl theme-btn-ghost">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 right-4 hidden px-6 py-3 rounded-xl shadow-lg z-50 font-medium"></div>
+
+  <script>
+    const API = '';
+    let token = localStorage.getItem('token');
+    let user = JSON.parse(localStorage.getItem('user') || 'null');
+    let plansCache = [];
+
+    const titles = {
+      dashboard: "Vue d'ensemble",
+      utilisateurs: 'Inscrits du site',
+      analyses: 'Analyses IA',
+      marques: 'Gestion des marques',
+      produits: 'Modération produits',
+      plans: "Plans d'abonnement"
+    };
+    let utilisateursCache = [];
+    let utilisateursListAffichee = [];
+    let userFilterCurrent = 'all';
+
+    function toast(msg, ok = true) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'fixed bottom-4 right-4 px-6 py-3 rounded-xl shadow-lg z-50 font-medium ' + (ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white');
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
+    }
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(API + path, { ...opts, headers: { ...authHeaders(), ...opts.headers } });
+      if (res.status === 401 || res.status === 403) {
+        toast('Session expirée ou accès refusé', false);
+        logout();
+        throw new Error('auth');
+      }
+      return res;
+    }
+
+    function showApp() {
+      document.getElementById('gate').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      document.getElementById('admin-name').textContent = user?.nomComplet || user?.email || '';
+    }
+
+    async function adminLogin(e) {
+      e.preventDefault();
+      const res = await fetch(API + '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('admin-email').value,
+          motDePasse: document.getElementById('admin-password').value
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast(err.detail || 'Identifiants incorrects', false);
+        return;
+      }
+      const data = await res.json();
+      if (data.role !== 'ROLE_ADMIN') { toast('Accès réservé aux administrateurs', false); return; }
+      token = data.accessToken;
+      user = data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(data));
+      showApp();
+      refreshAll();
+    }
+
+    function logout() {
+      token = null; user = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.reload();
+    }
+
+    function showView(name) {
+      document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + name)?.classList.remove('hidden');
+      document.querySelectorAll('.sidebar-link').forEach(el => {
+        el.classList.toggle('active', el.dataset.view === name);
+      });
+      document.getElementById('page-title').textContent = titles[name] || name;
+      if (name === 'utilisateurs') loadUtilisateurs(userFilterCurrent === 'impayes' ? 'impayes' : userFilterCurrent === 'all' ? null : userFilterCurrent);
+      if (name === 'analyses') loadAnalyses();
+      if (name === 'marques') loadMarques(null);
+      if (name === 'produits') loadProduits();
+      if (name === 'plans') loadPlans();
+    }
+
+    async function refreshAll() {
+      await loadStats();
+      await loadMarques(null);
+      await loadProduits();
+    }
+
+    async function loadStats() {
+      const res = await api('/api/admin/statistiques');
+      if (!res.ok) return;
+      const s = await res.json();
+      document.getElementById('stat-users').textContent = s.utilisateurs;
+      const simples = s.utilisateursSimples != null ? s.utilisateursSimples : '—';
+      document.getElementById('stat-users-simples').textContent =
+        simples !== '—' ? `${simples} utilisateur(s) simple(s)` : '';
+      document.getElementById('stat-marques').textContent = s.marquesActives;
+      document.getElementById('stat-marques-attente').textContent = s.marquesEnAttente > 0 ? `${s.marquesEnAttente} en attente` : '';
+      document.getElementById('stat-analyses').textContent = s.analysesTotal;
+      document.getElementById('stat-analyses-ia').textContent =
+        s.utilisateursAyantAnalyse != null
+          ? `${s.utilisateursAyantAnalyse} utilisateur(s) · ${s.analysesAnonymes || 0} anonyme(s)`
+          : '';
+      document.getElementById('stat-utilisateurs-ia').textContent = s.utilisateursAyantAnalyse ?? '—';
+      document.getElementById('stat-analyses-anonymes').textContent = s.analysesAnonymes ?? '—';
+      document.getElementById('stat-ca').textContent = (s.chiffreAffaires || 0) + ' €';
+      document.getElementById('stat-prod-ok').textContent = s.produitsApprouves;
+      document.getElementById('stat-prod-wait').textContent = s.produitsEnAttente;
+      document.getElementById('stat-commandes').textContent = s.commandesTotal;
+      document.getElementById('stat-marques-total').textContent = s.marquesTotal;
+      const bm = document.getElementById('badge-marques');
+      const bp = document.getElementById('badge-produits');
+      if (s.marquesEnAttente > 0) { bm.textContent = s.marquesEnAttente; bm.classList.remove('hidden'); } else bm.classList.add('hidden');
+      if (s.produitsEnAttente > 0) { bp.textContent = s.produitsEnAttente; bp.classList.remove('hidden'); } else bp.classList.add('hidden');
+    }
+
+    async function loadUtilisateurs(roleOrFilter) {
+      userFilterCurrent = roleOrFilter === null ? 'all' : (roleOrFilter || 'all');
+      document.querySelectorAll('.user-filter-btn').forEach(btn => {
+        const f = btn.dataset.filter;
+        const active = (userFilterCurrent === 'all' && f === 'all')
+          || userFilterCurrent === f;
+        btn.classList.toggle('theme-filter-active', active);
+        btn.classList.toggle('theme-filter', !active);
+      });
+
+      let url = '/api/admin/utilisateurs';
+      if (roleOrFilter && roleOrFilter !== 'impayes') {
+        url += '?role=' + roleOrFilter;
+      }
+      const res = await api(url);
+      if (!res.ok) {
+        toast('Impossible de charger les inscrits', false);
+        return;
+      }
+      utilisateursCache = await res.json();
+
+      let list = utilisateursCache;
+      if (roleOrFilter === 'impayes') {
+        list = utilisateursCache.filter(u => u.doitPayer === true);
+      }
+      utilisateursListAffichee = list;
+      document.getElementById('utilisateurs-count').textContent =
+        `${list.length} inscrit(s) affiché(s) sur ${utilisateursCache.length}`;
+
+      const impayes = utilisateursCache.filter(u => u.doitPayer).length;
+      const badgeImpayes = document.getElementById('badge-impayes');
+      if (impayes > 0) {
+        badgeImpayes.textContent = impayes;
+        badgeImpayes.classList.remove('hidden');
+      } else {
+        badgeImpayes.classList.add('hidden');
+      }
+
+      renderUtilisateursTable(list);
+    }
+
+    function filtrerUtilisateurs() {
+      const q = (document.getElementById('search-utilisateurs')?.value || '').trim().toLowerCase();
+      if (!q) {
+        renderUtilisateursTable(utilisateursListAffichee);
+        return;
+      }
+      const filtered = utilisateursListAffichee.filter(u =>
+        (u.nomComplet || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q)
+      );
+      renderUtilisateursTable(filtered);
+    }
+
+    function renderUtilisateursTable(list) {
+      const tbody = document.getElementById('table-utilisateurs');
+      const empty = document.getElementById('empty-utilisateurs');
+      if (!list.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = list.map(u => `
+        <tr class="theme-table-row ${u.banni ? 'opacity-60' : ''}">
+          <td class="p-4">
+            <p class="font-medium theme-title">${esc(u.nomComplet)}</p>
+            ${u.nomMarque ? `<p class="text-xs theme-text-muted">${esc(u.nomMarque)}</p>` : ''}
+          </td>
+          <td class="p-4 theme-text-secondary">${esc(u.email)}</td>
+          <td class="p-4"><span class="px-2 py-1 rounded-full text-xs theme-filter">${esc(u.roleLibelle)}</span></td>
+          <td class="p-4">${analysesIaBadge(u)}</td>
+          <td class="p-4">
+            <span class="font-medium theme-title">${esc(u.planAbonnement || '—')}</span>
+            ${u.statutAbonnement && u.statutAbonnement !== '—' && u.statutAbonnement !== 'AUCUN'
+              ? `<p class="text-xs theme-text-muted">${esc(u.statutAbonnement)}</p>` : ''}
+          </td>
+          <td class="p-4">${paiementBadge(u)}</td>
+          <td class="p-4">${compteBadge(u)}</td>
+          <td class="p-4 text-right">${actionsUtilisateur(u)}</td>
+        </tr>`).join('');
+    }
+
+    function analysesIaBadge(u) {
+      if (u.aUtiliseIA) {
+        const n = u.nombreAnalyses || 0;
+        const date = u.derniereAnalyse ? new Date(u.derniereAnalyse).toLocaleDateString('fr-FR') : '';
+        return `<span class="px-2 py-1 rounded-full text-xs" style="background:var(--badge-ok-bg);color:var(--badge-ok-text)">✓ ${n} analyse(s)</span>
+          ${date ? `<p class="text-xs theme-text-muted mt-1">Dernière : ${date}</p>` : ''}`;
+      }
+      return '<span class="text-xs theme-text-muted">Jamais</span>';
+    }
+
+    async function loadAnalyses() {
+      const res = await api('/api/admin/analyses');
+      if (!res.ok) {
+        toast('Impossible de charger les analyses', false);
+        return;
+      }
+      const analyses = await res.json();
+      const tbody = document.getElementById('table-analyses');
+      const empty = document.getElementById('empty-analyses');
+      if (!analyses.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = analyses.map(a => {
+        const score = a.scoreGlobal != null ? Math.round(parseFloat(a.scoreGlobal) * 100) : '—';
+        const envoi = [
+          a.envoiEmail ? '📧 Email' : '',
+          a.envoiWhatsapp ? '💬 WhatsApp' : ''
+        ].filter(Boolean).join(' · ') || '—';
+        const date = a.dateAnalyse ? new Date(a.dateAnalyse).toLocaleString('fr-FR') : '—';
+        return `<tr class="theme-table-row">
+          <td class="p-4 text-xs theme-text-muted">${esc(date)}</td>
+          <td class="p-4 font-medium theme-title">${esc(a.nomComplet)}</td>
+          <td class="p-4 theme-text-secondary">${esc(a.email)}</td>
+          <td class="p-4 theme-text-secondary">${esc(a.whatsapp || '—')}</td>
+          <td class="p-4 font-bold theme-text-accent">${score}/100</td>
+          <td class="p-4">${a.anonyme ? '<span class="text-xs px-2 py-1 rounded-full theme-filter">Oui</span>' : '—'}</td>
+          <td class="p-4 text-xs">${esc(envoi)}${a.rapportEnvoye ? ' ✓' : ''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function paiementBadge(u) {
+      if (u.role === 'ROLE_USER') {
+        return '<span class="text-xs theme-text-muted">Gratuit</span>';
+      }
+      if (u.role === 'ROLE_ADMIN') {
+        return '<span class="text-xs theme-text-muted">—</span>';
+      }
+      if (u.paiementAJour === true) {
+        return `<span class="px-2 py-1 rounded-full text-xs" style="background:var(--badge-ok-bg);color:var(--badge-ok-text)">✓ Payé</span>
+          <p class="text-xs theme-text-muted mt-1">${esc(u.libelleSituation)}</p>`;
+      }
+      if (u.doitPayer) {
+        return `<span class="px-2 py-1 rounded-full text-xs" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)">⚠ Doit payer</span>
+          <p class="text-xs mt-1" style="color:var(--badge-pending-text)">${esc(u.libelleSituation)}</p>`;
+      }
+      return `<span class="px-2 py-1 rounded-full text-xs theme-filter">${esc(u.libelleSituation || '—')}</span>`;
+    }
+
+    function compteBadge(u) {
+      if (u.banni) {
+        return '<span class="px-2 py-1 rounded-full text-xs bg-red-500/20 text-red-400">Banni</span>';
+      }
+      return '<span class="px-2 py-1 rounded-full text-xs" style="background:var(--badge-ok-bg);color:var(--badge-ok-text)">Actif</span>';
+    }
+
+    function actionsUtilisateur(u) {
+      if (u.role === 'ROLE_ADMIN') {
+        return '<span class="text-xs theme-text-muted">—</span>';
+      }
+      if (u.banni) {
+        return `<button type="button" onclick="debannirUtilisateur(${u.id})" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs hover:bg-emerald-500">Débannir</button>`;
+      }
+      return `<button type="button" onclick="bannirUtilisateur(${u.id})" class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs hover:bg-red-500">Bannir</button>`;
+    }
+
+    async function bannirUtilisateur(id) {
+      if (!confirm('Bannir cet utilisateur ? Il ne pourra plus se connecter.')) return;
+      const res = await api(`/api/admin/utilisateurs/${id}/bannir`, { method: 'PUT' });
+      if (res.ok) {
+        toast('Utilisateur banni');
+        loadUtilisateurs(userFilterCurrent === 'all' ? null : userFilterCurrent);
+      }
+    }
+
+    async function debannirUtilisateur(id) {
+      const res = await api(`/api/admin/utilisateurs/${id}/debannir`, { method: 'PUT' });
+      if (res.ok) {
+        toast('Utilisateur réactivé');
+        loadUtilisateurs(userFilterCurrent === 'all' ? null : userFilterCurrent);
+      }
+    }
+
+    async function loadMarques(valide) {
+      let url = '/api/admin/marques';
+      if (valide === true) url += '?valide=true';
+      if (valide === false) url += '?valide=false';
+      document.querySelectorAll('.filter-btn').forEach((btn, i) => {
+        const active = (valide === null && i === 0) || (valide === false && i === 1) || (valide === true && i === 2);
+        btn.classList.toggle('theme-filter-active', active);
+        btn.classList.toggle('theme-filter', !active);
+      });
+      const res = await api(url);
+      if (!res.ok) return;
+      const marques = await res.json();
+      const tbody = document.getElementById('table-marques');
+      const empty = document.getElementById('empty-marques');
+      if (!marques.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      tbody.innerHTML = marques.map(m => `
+        <tr class="theme-table-row">
+          <td class="p-4"><p class="font-medium theme-title">${esc(m.nomMarque)}</p><p class="text-xs theme-text-muted truncate max-w-[200px]">${esc(m.siteWeb || '')}</p></td>
+          <td class="p-4"><p class="theme-title">${esc(m.nomProprietaire || '')}</p><p class="text-xs theme-text-muted">${esc(m.emailProprietaire || '')}</p></td>
+          <td class="p-4 theme-text-muted">${esc(m.ville || '—')}</td>
+          <td class="p-4">${statusBadge(m.valideParAdmin)}</td>
+          <td class="p-4 text-right space-x-2">
+            ${!m.valideParAdmin ? `<button type="button" onclick="validerMarque(${m.id})" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs hover:bg-emerald-500">Valider</button>` : ''}
+            <button type="button" onclick="refuserMarque(${m.id})" class="px-3 py-1 rounded-lg theme-btn-ghost text-xs">${m.valideParAdmin ? 'Révoquer' : 'Refuser'}</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function statusBadge(valide) {
+      if (valide) return '<span class="px-2 py-1 rounded-full text-xs" style="background:var(--badge-ok-bg);color:var(--badge-ok-text)">Validée</span>';
+      return '<span class="px-2 py-1 rounded-full text-xs" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)">En attente</span>';
+    }
+
+    async function validerMarque(id) {
+      const res = await api(`/api/admin/marques/${id}/valider`, { method: 'PUT', body: '{}' });
+      if (res.ok) { toast('Marque validée'); refreshAll(); }
+    }
+
+    async function refuserMarque(id) {
+      const commentaire = prompt('Motif (optionnel):') || '';
+      const res = await api(`/api/admin/marques/${id}/refuser`, { method: 'PUT', body: JSON.stringify({ commentaire }) });
+      if (res.ok) { toast('Marque mise à jour'); refreshAll(); }
+    }
+
+    async function loadProduits() {
+      const res = await api('/api/admin/produits/en-attente');
+      if (!res.ok) return;
+      const produits = await res.json();
+      const list = document.getElementById('list-produits');
+      const empty = document.getElementById('empty-produits');
+      if (!produits.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      list.innerHTML = produits.map(p => `
+        <div class="theme-card-solid rounded-2xl p-5 flex gap-4">
+          <div class="w-16 h-16 rounded-xl flex items-center justify-center text-2xl shrink-0 theme-input">📦</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold theme-title">${esc(p.nom)}</p>
+            <p class="text-sm theme-text-accent">${esc(p.nomMarque)}</p>
+            <p class="text-xs theme-text-muted mt-1 line-clamp-2">${esc(p.description || '')}</p>
+            <p class="text-sm font-medium mt-2 theme-title">${p.prix} €</p>
+          </div>
+          <div class="flex flex-col gap-2 shrink-0">
+            <button type="button" onclick="approuverProduit(${p.id})" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs hover:bg-emerald-500">Approuver</button>
+            <button type="button" onclick="refuserProduit(${p.id})" class="px-3 py-2 rounded-lg bg-red-600 text-white text-xs hover:bg-red-500">Refuser</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function approuverProduit(id) {
+      const res = await api(`/api/admin/produits/${id}/approuver`, { method: 'PUT' });
+      if (res.ok) { toast('Produit approuvé'); loadProduits(); loadStats(); }
+    }
+
+    async function refuserProduit(id) {
+      if (!confirm('Refuser ce produit ?')) return;
+      const res = await api(`/api/admin/produits/${id}/refuser`, { method: 'PUT' });
+      if (res.ok) { toast('Produit refusé'); loadProduits(); loadStats(); }
+    }
+
+    async function loadPlans() {
+      const res = await api('/api/admin/abonnements/plans');
+      if (!res.ok) return;
+      plansCache = await res.json();
+      document.getElementById('list-plans').innerHTML = plansCache.map(p => `
+        <div class="theme-card-solid rounded-2xl p-6 ${p.actif ? '' : 'opacity-50'}">
+          <div class="flex justify-between items-start mb-4">
+            <h4 class="text-xl font-bold theme-text-accent">${esc(p.nom)}</h4>
+            ${p.actif ? '<span class="text-xs" style="color:var(--badge-ok-text)">Actif</span>' : '<span class="text-xs theme-text-muted">Inactif</span>'}
+          </div>
+          <p class="text-3xl font-bold mb-1 theme-title">${p.prixMensuel} €<span class="text-sm font-normal theme-text-muted">/mois</span></p>
+          <p class="text-sm theme-text-muted mb-4">${esc(p.description || '')}</p>
+          <ul class="text-sm space-y-1 theme-text-secondary mb-6">
+            <li>• ${p.nombreProduitsMax >= 999999 ? 'Illimité' : p.nombreProduitsMax} produits</li>
+            <li>• ${p.analysesParMois >= 999999 ? 'Illimité' : p.analysesParMois} analyses/mois</li>
+            <li>• Commission <strong>${p.commissionPourcent}%</strong></li>
+          </ul>
+          <div class="flex gap-2">
+            <button type="button" onclick="editPlan(${p.id})" class="flex-1 py-2 rounded-lg theme-filter text-sm">Modifier</button>
+            ${p.actif ? `<button type="button" onclick="desactiverPlan(${p.id})" class="px-3 py-2 rounded-lg text-sm text-red-500 border border-red-500/30">Désactiver</button>` : ''}
+          </div>
+        </div>`).join('');
+    }
+
+    function editPlan(id) {
+      const p = plansCache.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('plan-id').value = p.id;
+      document.getElementById('plan-nom').value = p.nom;
+      document.getElementById('plan-desc').value = p.description || '';
+      document.getElementById('plan-prix-m').value = p.prixMensuel;
+      document.getElementById('plan-prix-a').value = p.prixAnnuel || '';
+      document.getElementById('plan-produits').value = p.nombreProduitsMax;
+      document.getElementById('plan-analyses').value = p.analysesParMois;
+      document.getElementById('plan-commission').value = p.commissionPourcent;
+      document.getElementById('modal-plan-title').textContent = 'Modifier le plan';
+      document.getElementById('modal-plan').classList.remove('hidden');
+    }
+
+    function openPlanModal() {
+      document.getElementById('plan-id').value = '';
+      document.querySelector('#modal-plan form').reset();
+      document.getElementById('modal-plan-title').textContent = 'Nouveau plan';
+      document.getElementById('modal-plan').classList.remove('hidden');
+    }
+
+    function closePlanModal() { document.getElementById('modal-plan').classList.add('hidden'); }
+
+    async function savePlan(e) {
+      e.preventDefault();
+      const id = document.getElementById('plan-id').value;
+      const body = {
+        nom: document.getElementById('plan-nom').value,
+        description: document.getElementById('plan-desc').value,
+        prixMensuel: parseFloat(document.getElementById('plan-prix-m').value),
+        prixAnnuel: parseFloat(document.getElementById('plan-prix-a').value) || null,
+        nombreProduitsMax: parseInt(document.getElementById('plan-produits').value),
+        analysesParMois: parseInt(document.getElementById('plan-analyses').value),
+        commissionPourcent: parseFloat(document.getElementById('plan-commission').value),
+        actif: true
+      };
+      const url = id ? `/api/admin/abonnements/plans/${id}` : '/api/admin/abonnements/plans';
+      const res = await api(url, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+      if (res.ok) { toast(id ? 'Plan mis à jour' : 'Plan créé'); closePlanModal(); loadPlans(); }
+      else toast('Erreur enregistrement', false);
+    }
+
+    async function desactiverPlan(id) {
+      if (!confirm('Désactiver ce plan ?')) return;
+      const res = await api(`/api/admin/abonnements/plans/${id}`, { method: 'DELETE' });
+      if (res.ok) { toast('Plan désactivé'); loadPlans(); }
+    }
+
+    function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.SkinTheme) SkinTheme.applyTheme(SkinTheme.getTheme());
+    });
+
+    if (token && user?.role === 'ROLE_ADMIN') {
+      showApp();
+      refreshAll();
+      loadUtilisateurs(null);
+    }
+  </script>
+</body>
+</html>

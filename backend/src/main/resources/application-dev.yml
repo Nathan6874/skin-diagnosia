@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/skin_diagnosia
+    username: ${DB_USERNAME:skindiagnosia}
+    password: ${DB_PASSWORD:skindiagnosia}
+  jpa:
+    show-sql: true

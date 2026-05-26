@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace vendeur — Skin Diagnosia</title>
+  <script>
+    (function(){var t=localStorage.getItem('skin-diagnosia-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/theme.js" defer></script>
+</head>
+<body class="theme-body min-h-screen">
+
+  <div id="gate" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md theme-card-solid rounded-2xl p-8 shadow-2xl relative">
+      <div class="absolute top-4 right-4">
+        <button type="button" data-theme-toggle class="theme-toggle" aria-label="Changer de thème">
+          <span class="icon-light">☀️</span><span class="icon-dark">🌙</span>
+        </button>
+      </div>
+      <div class="text-center mb-8">
+        <span class="text-3xl">🏪</span>
+        <h1 class="text-2xl font-bold mt-2 theme-text-accent">Espace vendeur</h1>
+        <p class="theme-text-muted text-sm mt-1">Gérez votre boutique Skin Diagnosia</p>
+      </div>
+      <form onsubmit="marqueLogin(event)" class="space-y-4">
+        <input type="email" id="login-email" required class="w-full px-4 py-3 rounded-xl theme-input" placeholder="Email" />
+        <input type="password" id="login-password" required class="w-full px-4 py-3 rounded-xl theme-input" placeholder="Mot de passe" />
+        <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold">Connexion</button>
+      </form>
+      <p class="text-xs theme-text-muted mt-4 text-center">
+        Pas encore inscrit ? <a href="/" class="theme-text-accent hover:underline">Créer un compte vendeur</a>
+      </p>
+      <p class="text-xs theme-text-muted mt-2 text-center"><a href="/" class="hover:underline">← Site public</a></p>
+    </div>
+  </div>
+
+  <div id="app" class="hidden min-h-screen">
+    <aside class="theme-admin-sidebar w-64 flex flex-col shrink-0 fixed inset-y-0 left-0 z-20">
+      <div class="p-6 border-b" style="border-color: var(--border-default)">
+        <p class="text-xs theme-text-accent font-semibold uppercase tracking-wider">Vendeur</p>
+        <p id="sidebar-marque" class="font-bold text-lg theme-title truncate">Ma boutique</p>
+      </div>
+      <nav class="flex-1 p-3 space-y-1">
+        <button type="button" onclick="showView('dashboard')" data-view="dashboard" class="theme-sidebar-link sidebar-link active w-full text-left px-4 py-3 rounded-lg text-sm">📊 Tableau de bord</button>
+        <button type="button" onclick="showView('produits')" data-view="produits" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">📦 Mes produits</button>
+        <button type="button" onclick="showView('abonnements')" data-view="abonnements" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">💳 Abonnements</button>
+        <button type="button" onclick="showView('profil')" data-view="profil" class="theme-sidebar-link sidebar-link w-full text-left px-4 py-3 rounded-lg text-sm">⚙️ Ma boutique</button>
+      </nav>
+      <div class="p-4 border-t" style="border-color: var(--border-default)">
+        <p id="vendor-name" class="text-sm theme-text-muted truncate"></p>
+        <button type="button" onclick="logout()" class="mt-2 text-sm text-red-500 hover:text-red-400">Déconnexion</button>
+      </div>
+    </aside>
+
+    <div class="ml-64 flex flex-col min-h-screen theme-admin-main">
+      <header class="theme-admin-header sticky top-0 z-10 px-6 py-4 flex justify-between items-center gap-3">
+        <h2 id="page-title" class="text-xl font-bold theme-title">Tableau de bord</h2>
+        <div class="flex items-center gap-2">
+          <button type="button" data-theme-toggle class="theme-toggle" aria-label="Changer de thème">
+            <span class="icon-light">☀️</span><span class="icon-dark">🌙</span>
+          </button>
+          <button type="button" onclick="refreshDashboard()" class="text-sm px-4 py-2 rounded-lg theme-btn-ghost">↻ Actualiser</button>
+        </div>
+      </header>
+
+      <div class="p-6 lg:p-8 flex-1">
+
+        <section id="view-dashboard">
+          <div id="alert-validation" class="hidden mb-6 p-4 rounded-xl text-sm" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)"></div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Produits</p>
+              <p id="stat-produits" class="text-3xl font-bold theme-title mt-1">—</p>
+            </div>
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Approuvés</p>
+              <p id="stat-approuves" class="text-3xl font-bold mt-1" style="color:var(--badge-ok-text)">—</p>
+            </div>
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">En attente</p>
+              <p id="stat-attente" class="text-3xl font-bold mt-1" style="color:var(--badge-pending-text)">—</p>
+            </div>
+            <div class="theme-stat-card rounded-2xl p-5">
+              <p class="theme-text-accent text-sm">Abonnement</p>
+              <p id="stat-plan" class="text-lg font-bold theme-title mt-1">—</p>
+            </div>
+          </div>
+          <div class="theme-card-solid rounded-2xl p-6">
+            <h3 class="font-semibold theme-title mb-3">Démarrage rapide</h3>
+            <ol class="text-sm theme-text-secondary space-y-2 list-decimal list-inside">
+              <li>Souscrivez à un <button type="button" onclick="showView('abonnements')" class="theme-text-accent underline">plan d'abonnement</button></li>
+              <li>Complétez le <button type="button" onclick="showView('profil')" class="theme-text-accent underline">profil de votre boutique</button></li>
+              <li>Ajoutez vos <button type="button" onclick="showView('produits')" class="theme-text-accent underline">produits</button> (validation admin)</li>
+            </ol>
+          </div>
+        </section>
+
+        <section id="view-produits" class="hidden">
+          <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+            <p class="theme-text-muted text-sm">Vos produits apparaissent dans les recommandations IA après validation.</p>
+            <button type="button" onclick="openProduitModal()" id="btn-nouveau-produit" class="px-4 py-2 rounded-xl theme-btn-primary text-sm font-medium">+ Nouveau produit</button>
+          </div>
+          <div id="list-produits" class="grid md:grid-cols-2 gap-4"></div>
+          <p id="empty-produits" class="hidden text-center theme-text-muted py-12">Aucun produit — ajoutez votre premier article</p>
+        </section>
+
+        <section id="view-abonnements" class="hidden">
+          <div id="abonnement-actuel" class="theme-card-solid rounded-2xl p-6 mb-8 hidden"></div>
+          <h3 class="font-semibold theme-title mb-4">Plans disponibles</h3>
+          <div id="list-plans" class="grid md:grid-cols-3 gap-6"></div>
+        </section>
+
+        <section id="view-profil" class="hidden">
+          <form onsubmit="saveProfil(event)" class="max-w-lg theme-card-solid rounded-2xl p-8 space-y-4">
+            <div>
+              <label class="text-sm theme-text-secondary">Nom de la boutique</label>
+              <input type="text" id="profil-nom" required class="w-full px-4 py-3 rounded-xl theme-input mt-1" />
+            </div>
+            <div>
+              <label class="text-sm theme-text-secondary">Description</label>
+              <textarea id="profil-desc" rows="3" class="w-full px-4 py-3 rounded-xl theme-input mt-1"></textarea>
+            </div>
+            <div>
+              <label class="text-sm theme-text-secondary">Site web</label>
+              <input type="url" id="profil-site" class="w-full px-4 py-3 rounded-xl theme-input mt-1" placeholder="https://" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-sm theme-text-secondary">Ville</label>
+                <input type="text" id="profil-ville" class="w-full px-4 py-3 rounded-xl theme-input mt-1" />
+              </div>
+              <div>
+                <label class="text-sm theme-text-secondary">Pays</label>
+                <input type="text" id="profil-pays" class="w-full px-4 py-3 rounded-xl theme-input mt-1" />
+              </div>
+            </div>
+            <div>
+              <label class="text-sm theme-text-secondary">Instagram</label>
+              <input type="text" id="profil-instagram" class="w-full px-4 py-3 rounded-xl theme-input mt-1" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl theme-btn-primary font-semibold">Enregistrer</button>
+          </form>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-produit" class="hidden theme-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="theme-modal rounded-2xl p-8 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 id="modal-produit-title" class="text-xl font-bold theme-title mb-6">Nouveau produit</h3>
+      <form onsubmit="saveProduit(event)" class="space-y-4">
+        <input type="hidden" id="produit-id" />
+        <input type="text" id="produit-nom" required placeholder="Nom du produit *" class="w-full px-4 py-2 rounded-lg theme-input" />
+        <textarea id="produit-desc" rows="2" placeholder="Description" class="w-full px-4 py-2 rounded-lg theme-input"></textarea>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="number" step="0.01" id="produit-prix" required placeholder="Prix (€) *" class="w-full px-4 py-2 rounded-lg theme-input" />
+          <input type="number" id="produit-stock" placeholder="Stock" class="w-full px-4 py-2 rounded-lg theme-input" />
+        </div>
+        <input type="url" id="produit-image" placeholder="URL image" class="w-full px-4 py-2 rounded-lg theme-input" />
+        <input type="url" id="produit-lien" placeholder="Lien d'achat externe" class="w-full px-4 py-2 rounded-lg theme-input" />
+        <input type="text" id="produit-type-peau" placeholder="Type de peau cible (ex: mixte)" class="w-full px-4 py-2 rounded-lg theme-input" />
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="produit-plateforme" /> Vendre sur la plateforme</label>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 py-2 rounded-xl theme-btn-primary font-medium">Enregistrer</button>
+          <button type="button" onclick="closeProduitModal()" class="px-6 py-2 rounded-xl theme-btn-ghost">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 right-4 hidden px-6 py-3 rounded-xl shadow-lg z-50 font-medium"></div>
+
+  <script>
+    const API = '';
+    let token = localStorage.getItem('token');
+    let user = JSON.parse(localStorage.getItem('user') || 'null');
+    let dashboardCache = null;
+
+    const titles = { dashboard: 'Tableau de bord', produits: 'Mes produits', abonnements: 'Abonnements', profil: 'Ma boutique' };
+
+    function toast(msg, ok = true) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'fixed bottom-4 right-4 px-6 py-3 rounded-xl shadow-lg z-50 font-medium ' + (ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white');
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
+    }
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(API + path, { ...opts, headers: { ...authHeaders(), ...opts.headers } });
+      if (res.status === 401 || res.status === 403) {
+        toast('Session expirée', false);
+        logout();
+        throw new Error('auth');
+      }
+      return res;
+    }
+
+    function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
+
+    function showApp() {
+      document.getElementById('gate').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      document.getElementById('vendor-name').textContent = user?.nomComplet || user?.email || '';
+    }
+
+    async function marqueLogin(e) {
+      e.preventDefault();
+      const res = await fetch(API + '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value,
+          motDePasse: document.getElementById('login-password').value
+        })
+      });
+      if (!res.ok) { toast('Identifiants incorrects', false); return; }
+      const data = await res.json();
+      if (data.role !== 'ROLE_MARQUE') { toast('Ce compte n\'est pas un compte vendeur', false); return; }
+      token = data.accessToken;
+      user = data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(data));
+      showApp();
+      refreshDashboard();
+    }
+
+    function logout() {
+      token = null; user = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.reload();
+    }
+
+    function showView(name) {
+      document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + name)?.classList.remove('hidden');
+      document.querySelectorAll('.sidebar-link').forEach(el => el.classList.toggle('active', el.dataset.view === name));
+      document.getElementById('page-title').textContent = titles[name] || name;
+      if (name === 'dashboard') refreshDashboard();
+      if (name === 'produits') loadProduits();
+      if (name === 'abonnements') loadAbonnements();
+      if (name === 'profil') loadProfil();
+    }
+
+    async function refreshDashboard() {
+      const res = await api('/api/marque/dashboard');
+      if (!res.ok) return;
+      dashboardCache = await res.json();
+      const d = dashboardCache;
+      document.getElementById('sidebar-marque').textContent = d.nomMarque || 'Ma boutique';
+      document.getElementById('stat-produits').textContent = d.nombreProduits;
+      document.getElementById('stat-approuves').textContent = d.produitsApprouves;
+      document.getElementById('stat-attente').textContent = d.produitsEnAttente;
+      document.getElementById('stat-plan').textContent = d.abonnementActif
+        ? (d.abonnementCourant?.planNom || 'Actif')
+        : 'Aucun';
+      const alert = document.getElementById('alert-validation');
+      if (!d.valideParAdmin) {
+        alert.textContent = '⏳ Votre boutique est en attente de validation par l\'administrateur. Vous pouvez déjà préparer vos produits.';
+        alert.classList.remove('hidden');
+      } else {
+        alert.classList.add('hidden');
+      }
+      document.getElementById('btn-nouveau-produit').disabled = !d.peutAjouterProduit;
+      document.getElementById('btn-nouveau-produit').title = d.peutAjouterProduit
+        ? '' : 'Souscrivez à un plan ou libérez de la place dans votre quota';
+    }
+
+    async function loadProduits() {
+      const res = await api('/api/marque/produits');
+      if (!res.ok) return;
+      const produits = await res.json();
+      const list = document.getElementById('list-produits');
+      const empty = document.getElementById('empty-produits');
+      if (!produits.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      list.innerHTML = produits.filter(p => p.actif !== false).map(p => `
+        <div class="theme-card-solid rounded-2xl p-5">
+          <div class="flex justify-between items-start gap-2 mb-2">
+            <h4 class="font-semibold theme-title">${esc(p.nom)}</h4>
+            ${p.approuveParAdmin
+              ? '<span class="text-xs px-2 py-0.5 rounded-full" style="background:var(--badge-ok-bg);color:var(--badge-ok-text)">Approuvé</span>'
+              : '<span class="text-xs px-2 py-0.5 rounded-full" style="background:var(--badge-pending-bg);color:var(--badge-pending-text)">En attente</span>'}
+          </div>
+          <p class="text-sm theme-text-muted line-clamp-2 mb-3">${esc(p.description || '')}</p>
+          <p class="text-lg font-bold theme-text-accent mb-3">${p.prix} €</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="editProduit(${p.id})" class="flex-1 py-1.5 rounded-lg theme-btn-ghost text-xs">Modifier</button>
+            <button type="button" onclick="deleteProduit(${p.id})" class="py-1.5 px-3 rounded-lg bg-red-600/80 text-white text-xs">Supprimer</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function openProduitModal() {
+      if (dashboardCache && !dashboardCache.peutAjouterProduit) {
+        toast('Abonnement requis ou quota produits atteint', false);
+        return;
+      }
+      document.getElementById('modal-produit-title').textContent = 'Nouveau produit';
+      document.getElementById('produit-id').value = '';
+      ['produit-nom','produit-desc','produit-prix','produit-stock','produit-image','produit-lien','produit-type-peau'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('produit-plateforme').checked = false;
+      document.getElementById('modal-produit').classList.remove('hidden');
+    }
+
+    function closeProduitModal() { document.getElementById('modal-produit').classList.add('hidden'); }
+
+    async function editProduit(id) {
+      const res = await api('/api/marque/produits');
+      if (!res.ok) return;
+      const p = (await res.json()).find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modal-produit-title').textContent = 'Modifier le produit';
+      document.getElementById('produit-id').value = p.id;
+      document.getElementById('produit-nom').value = p.nom;
+      document.getElementById('produit-desc').value = p.description || '';
+      document.getElementById('produit-prix').value = p.prix;
+      document.getElementById('produit-stock').value = p.stock ?? '';
+      document.getElementById('produit-image').value = p.imagePrincipale || '';
+      document.getElementById('produit-lien').value = p.lienAchatExterne || '';
+      document.getElementById('produit-type-peau').value = p.typePeauCible || '';
+      document.getElementById('produit-plateforme').checked = !!p.achetableSurPlateforme;
+      document.getElementById('modal-produit').classList.remove('hidden');
+    }
+
+    async function saveProduit(e) {
+      e.preventDefault();
+      const id = document.getElementById('produit-id').value;
+      const body = {
+        nom: document.getElementById('produit-nom').value,
+        description: document.getElementById('produit-desc').value,
+        prix: parseFloat(document.getElementById('produit-prix').value),
+        stock: parseInt(document.getElementById('produit-stock').value) || 0,
+        imagePrincipale: document.getElementById('produit-image').value || null,
+        lienAchatExterne: document.getElementById('produit-lien').value || null,
+        typePeauCible: document.getElementById('produit-type-peau').value || null,
+        achetableSurPlateforme: document.getElementById('produit-plateforme').checked
+      };
+      const url = id ? `/api/marque/produits/${id}` : '/api/marque/produits';
+      const res = await api(url, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+      if (res.ok) {
+        toast(id ? 'Produit mis à jour' : 'Produit créé — en attente de validation');
+        closeProduitModal();
+        loadProduits();
+        refreshDashboard();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast(err.detail || 'Erreur', false);
+      }
+    }
+
+    async function deleteProduit(id) {
+      if (!confirm('Supprimer ce produit ?')) return;
+      const res = await api(`/api/marque/produits/${id}`, { method: 'DELETE' });
+      if (res.ok) { toast('Produit supprimé'); loadProduits(); refreshDashboard(); }
+    }
+
+    async function loadAbonnements() {
+      const [plansRes, aboRes] = await Promise.all([
+        api('/api/marque/plans'),
+        api('/api/marque/abonnement')
+      ]);
+      if (!plansRes.ok) return;
+      const plans = await plansRes.json();
+      const abo = aboRes.status === 204 ? null : await aboRes.json().catch(() => null);
+
+      const actuel = document.getElementById('abonnement-actuel');
+      if (abo) {
+        actuel.classList.remove('hidden');
+        actuel.innerHTML = `<h3 class="font-semibold theme-text-accent mb-2">Abonnement actuel</h3>
+          <p class="theme-title font-bold text-xl">${esc(abo.planNom)} — ${abo.prixMensuel} €/mois</p>
+          <p class="text-sm theme-text-muted mt-1">Statut : ${abo.statut} · Jusqu'au ${abo.dateFin ? new Date(abo.dateFin).toLocaleDateString('fr-FR') : '—'}</p>
+          <p class="text-sm theme-text-muted">Jusqu'à ${abo.nombreProduitsMax >= 999999 ? 'illimité' : abo.nombreProduitsMax} produits</p>`;
+      } else {
+        actuel.classList.add('hidden');
+      }
+
+      document.getElementById('list-plans').innerHTML = plans.map(p => `
+        <div class="theme-card rounded-2xl p-6 flex flex-col">
+          <h4 class="text-xl font-bold theme-text-accent">${esc(p.nom)}</h4>
+          <p class="text-3xl font-bold my-3 theme-title">${p.prixMensuel} €<span class="text-sm font-normal theme-text-muted">/mois</span></p>
+          <p class="text-sm theme-text-muted flex-1 mb-4">${esc(p.description || '')}</p>
+          <ul class="text-sm theme-text-secondary space-y-1 mb-4">
+            <li>${p.nombreProduitsMax >= 999999 ? 'Produits illimités' : p.nombreProduitsMax + ' produits max'}</li>
+            <li>Commission ${p.commissionPourcent}%</li>
+          </ul>
+          <button type="button" onclick="souscrirePlan(${p.id})" class="w-full py-2 rounded-xl theme-btn-primary text-sm font-medium">
+            ${abo && abo.planId === p.id ? 'Renouveler' : 'Choisir ce plan'}
+          </button>
+        </div>`).join('');
+    }
+
+    async function souscrirePlan(planId) {
+      if (!confirm('Confirmer la souscription à ce plan ? (paiement simulé en démo)')) return;
+      const res = await api('/api/marque/abonnement', { method: 'POST', body: JSON.stringify({ planId }) });
+      if (res.ok) {
+        toast('Abonnement activé !');
+        loadAbonnements();
+        refreshDashboard();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast(err.detail || 'Erreur', false);
+      }
+    }
+
+    async function loadProfil() {
+      const res = await api('/api/marque/profil');
+      if (!res.ok) return;
+      const p = await res.json();
+      document.getElementById('profil-nom').value = p.nomMarque || '';
+      document.getElementById('profil-desc').value = p.description || '';
+      document.getElementById('profil-site').value = p.siteWeb || '';
+      document.getElementById('profil-ville').value = p.ville || '';
+      document.getElementById('profil-pays').value = p.pays || '';
+      document.getElementById('profil-instagram').value = p.instagram || '';
+    }
+
+    async function saveProfil(e) {
+      e.preventDefault();
+      const body = {
+        nomMarque: document.getElementById('profil-nom').value,
+        description: document.getElementById('profil-desc').value,
+        siteWeb: document.getElementById('profil-site').value,
+        ville: document.getElementById('profil-ville').value,
+        pays: document.getElementById('profil-pays').value,
+        instagram: document.getElementById('profil-instagram').value
+      };
+      const res = await api('/api/marque/profil', { method: 'PUT', body: JSON.stringify(body) });
+      if (res.ok) { toast('Profil enregistré'); refreshDashboard(); }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.SkinTheme) SkinTheme.applyTheme(SkinTheme.getTheme());
+    });
+
+    if (token && user?.role === 'ROLE_MARQUE') {
+      showApp();
+      refreshDashboard();
+    }
+  </script>
+</body>
+</html>
